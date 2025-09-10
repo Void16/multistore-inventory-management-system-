@@ -1,0 +1,764 @@
+{% extends "core/base.html" %}
+{% load humanize %}
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header Section -->
+    <div class="dashboard-header">
+        <h2><i class="fas fa-chart-line"></i> Advanced Business Dashboard</h2>
+        <div class="period-selector">
+            <form method="get" class="filter-form">
+                <label for="days">Time Period:</label>
+                <div class="select-wrapper">
+                    <select name="days" id="days" onchange="this.form.submit()">
+                        <option value="7" {% if days_selected == 7 %}selected{% endif %}>Last 7 days</option>
+                        <option value="30" {% if days_selected == 30 %}selected{% endif %}>Last 30 days</option>
+                        <option value="90" {% if days_selected == 90 %}selected{% endif %}>Last 90 days</option>
+                        <option value="365" {% if days_selected == 365 %}selected{% endif %}>Last Year</option>
+                    </select>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </form>
+            <p class="period-display">{{ date_range }} ({{ days_selected }} days)</p>
+        </div>
+    </div>
+
+    <!-- Key Metrics Cards -->
+    <div class="metrics-grid">
+        <!-- Revenue Card -->
+        <div class="metric-card">
+            <div class="metric-icon revenue">
+                <i class="fas fa-dollar-sign"></i>
+            </div>
+            <div class="metric-info">
+                <h3>Total Revenue</h3>
+                <p class="metric-value">${{ total_sales_value|floatformat:2|default:"0.00" }}</p>
+                <p class="metric-comparison {% if revenue_growth > 0 %}positive{% else %}negative{% endif %}">
+                    <i class="fas {% if revenue_growth > 0 %}fa-arrow-up{% else %}fa-arrow-down{% endif %}"></i>
+                    {{ revenue_growth|floatformat:1|default:"0.0" }}% vs previous period
+                </p>
+            </div>
+        </div>
+
+        <!-- Profit Card -->
+        <div class="metric-card">
+            <div class="metric-icon profit">
+                <i class="fas fa-chart-pie"></i>
+            </div>
+            <div class="metric-info">
+                <h3>Gross Profit</h3>
+                <p class="metric-value">${{ total_profit|floatformat:2|default:"0.00" }}</p>
+                <p class="metric-comparison">
+                    {{ profit_margin|floatformat:1|default:"0.0" }}% margin
+                </p>
+            </div>
+        </div>
+
+        <!-- Inventory Value Card -->
+        <div class="metric-card">
+            <div class="metric-icon inventory">
+                <i class="fas fa-boxes"></i>
+            </div>
+            <div class="metric-info">
+                <h3>Inventory Value</h3>
+                <p class="metric-value">${{ total_inventory_value|floatformat:2|default:"0.00" }}</p>
+                <p class="metric-detail">{{ total_items|default:"0" }} items, {{ categories_count|default:"0" }} categories</p>
+            </div>
+        </div>
+
+        <!-- Inventory Turnover Card -->
+        <div class="metric-card">
+            <div class="metric-icon turnover">
+                <i class="fas fa-exchange-alt"></i>
+            </div>
+            <div class="metric-info">
+                <h3>Inventory Turnover</h3>
+                <p class="metric-value">{{ inventory_turnover|floatformat:2|default:"0.00" }}x</p>
+                <p class="metric-detail">{{ turnover_days|floatformat:0|default:"0" }} days average</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerts Section -->
+    <div class="dashboard-section">
+        <h3><i class="fas fa-exclamation-triangle"></i> Business Alerts</h3>
+        {% if low_stock_count or oos_count or slow_moving_count %}
+        <div class="alerts-container">
+            {% if oos_count > 0 %}
+            <div class="alert critical">
+                <i class="fas fa-times-circle"></i>
+                <div class="alert-content">
+                    <h4>URGENT: {{ oos_count }} items out of stock</h4>
+                    <p>Immediate restocking required</p>
+                </div>
+            </div>
+            {% endif %}
+            {% if low_stock_count > 0 %}
+            <div class="alert warning">
+                <i class="fas fa-exclamation-circle"></i>
+                <div class="alert-content">
+                    <h4>WARNING: {{ low_stock_count }} items below reorder level</h4>
+                    <p>Consider restocking soon</p>
+                </div>
+            </div>
+            {% endif %}
+            {% if slow_moving_count > 0 %}
+            <div class="alert info">
+                <i class="fas fa-info-circle"></i>
+                <div class="alert-content">
+                    <h4>INFO: {{ slow_moving_count }} items haven't sold in 30 days</h4>
+                    <p>Consider promotions or discounts</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <div class="no-alerts">
+            <i class="fas fa-check-circle"></i>
+            <p>No critical alerts at this time</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Two-column layout for tables -->
+    <div class="dashboard-columns">
+        <div class="column">
+            <!-- Category Performance -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-tags"></i> Category Performance (ABC Analysis)</h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Revenue</th>
+                                <th>Profit</th>
+                                <th>ABC Class</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category in abc_analysis|slice:":5" %}
+                            <tr>
+                                <td>
+                                    {{ category.inventory_item__category__name }}
+                                    ({{ category.category_type|default:"N/A" }})
+                                </td>
+                                <td>${{ category.revenue|floatformat:2|default:"0.00" }}</td>
+                                <td>${{ category.profit|floatformat:2|default:"0.00" }}</td>
+                                <td><span class="abc-class {{ category.abc_class }}">{{ category.abc_class }}</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4">No sales data available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if abc_analysis|length > 5 %}
+                    <div class="table-footer">
+                        <p>Showing top 5 of {{ abc_analysis|length }} categories</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Top Products -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-star"></i> Top 5 Products by Revenue</h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Revenue</th>
+                                <th>Qty Sold</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in top_products|slice:":5" %}
+                            <tr>
+                                <td>
+                                    {{ product.inventory_item__name }} –
+                                    {{ product.inventory_item__category__name }}
+                                    ({{ product.category_type|default:"N/A" }})
+                                </td>
+                                <td>${{ product.revenue|floatformat:2|default:"0.00" }}</td>
+                                <td>{{ product.quantity_sold|default:0 }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="3">No product sales data available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="column">
+            <!-- Inventory Health -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-heartbeat"></i> Inventory Health</h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Items</th>
+                                <th>Value</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for category in inventory_health|slice:":5" %}
+                            <tr>
+                                <td>
+                                    {{ category.category__name }}
+                                    ({{ category.category_type|default:"N/A" }})
+                                </td>
+                                <td>{{ category.items_count|default:0 }}</td>
+                                <td>${{ category.total_value|floatformat:2|default:"0.00" }}</td>
+                                <td>
+                                    <span class="status-indicator {% if category.out_of_stock_count > 0 %}critical{% elif category.low_stock_count > 0 %}warning{% else %}healthy{% endif %}">
+                                        {% if category.out_of_stock_count > 0 %}
+                                        CRITICAL
+                                        {% elif category.low_stock_count > 0 %}
+                                        WARNING
+                                        {% else %}
+                                        HEALTHY
+                                        {% endif %}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4">No inventory data available.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Financial Ratios -->
+            <div class="dashboard-section">
+                <h3><i class="fas fa-calculator"></i> Financial Analysis</h3>
+                <div class="ratios-container">
+                    <div class="ratio-item">
+                        <div class="ratio-value {% if gross_margin_ratio > 25 %}good{% elif gross_margin_ratio > 15 %}average{% else %}poor{% endif %}">
+                            {{ gross_margin_ratio|floatformat:1|default:"0.0" }}%
+                        </div>
+                        <div class="ratio-info">
+                            <h4>Gross Margin</h4>
+                            <p>
+                                {% if gross_margin_ratio > 40 %}
+                                Excellent profitability
+                                {% elif gross_margin_ratio > 25 %}
+                                Good profitability
+                                {% elif gross_margin_ratio > 15 %}
+                                Moderate profitability
+                                {% else %}
+                                Low profitability
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="ratio-item">
+                        <div class="ratio-value {% if inventory_turnover > 4 %}good{% elif inventory_turnover > 2 %}average{% else %}poor{% endif %}">
+                            {{ inventory_turnover|floatformat:2|default:"0.00" }}x
+                        </div>
+                        <div class="ratio-info">
+                            <h4>Inventory Turnover</h4>
+                            <p>
+                                {% if inventory_turnover > 6 %}
+                                Excellent management
+                                {% elif inventory_turnover > 4 %}
+                                Good management
+                                {% elif inventory_turnover > 2 %}
+                                Average management
+                                {% else %}
+                                Poor management
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Items Requiring Attention -->
+    <div class="dashboard-section">
+        <h3><i class="fas fa-exclamation-circle"></i> Items Requiring Immediate Attention</h3>
+        
+        <div class="attention-grid">
+            {% if out_of_stock %}
+            <div class="attention-card critical">
+                <h4><i class="fas fa-times-circle"></i> Out of Stock ({{ out_of_stock|length }})</h4>
+                <ul>
+                {% for item in out_of_stock|slice:":3" %}
+                    <li>
+                        <span>{{ item.category.name }} ({{ item.category.get_category_type_display }}) - {{ item.name }}</span>
+                        <a href="{% url 'restock_item' item.id %}" class="action-btn">Restock</a>
+                    </li>
+                {% endfor %}
+                </ul>
+                {% if out_of_stock|length > 3 %}
+                <div class="card-footer">
+                    <p>+{{ out_of_stock|length|add:"-3" }} more items</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if low_stock_items %}
+            <div class="attention-card warning">
+                <h4><i class="fas fa-exclamation-triangle"></i> Low Stock ({{ low_stock_items|length }})</h4>
+                <ul>
+                {% for item in low_stock_items|slice:":3" %}
+                    <li>
+                        <span>{{ item.category.name }} ({{ item.category.get_category_type_display }}) - {{ item.name }} ({{ item.quantity }} left)</span>
+                        <a href="{% url 'restock_item' item.id %}" class="action-btn">Restock</a>
+                    </li>
+                {% endfor %}
+                </ul>
+                {% if low_stock_items|length > 3 %}
+                <div class="card-footer">
+                    <p>+{{ low_stock_items|length|add:"-3" }} more items</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            {% if slow_moving_items %}
+            <div class="attention-card info">
+                <h4><i class="fas fa-info-circle"></i> Slow Moving ({{ slow_moving_items|length }})</h4>
+                <ul>
+                {% for item in slow_moving_items|slice:":3" %}
+                    <li>
+                        <span>{{ item.category.name }} ({{ item.category.get_category_type_display }}) - {{ item.name }}</span>
+                        <span class="item-detail">${{ item.selling_price|floatformat:2 }} each</span>
+                    </li>
+                {% endfor %}
+                </ul>
+                {% if slow_moving_items|length > 3 %}
+                <div class="card-footer">
+                    <p>+{{ slow_moving_items|length|add:"-3" }} more items</p>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+
+<style>
+    /* Dashboard Styles */
+    .dashboard-container {
+        padding: 1rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    .dashboard-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        gap: 1rem;
+    }
+    
+    .dashboard-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .period-selector {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.5rem;
+    }
+    
+    .filter-form {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .select-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+    
+    .select-wrapper select {
+        appearance: none;
+        padding: 0.5rem 2rem 0.5rem 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        background: white;
+        font-size: 0.9rem;
+    }
+    
+    .select-wrapper i {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        pointer-events: none;
+        color: #777;
+    }
+    
+    .period-display {
+        font-size: 0.9rem;
+        color: #777;
+    }
+    
+    /* Metrics Grid */
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .metric-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .metric-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+    
+    .metric-icon.revenue { background: #4CAF50; }
+    .metric-icon.profit { background: #2196F3; }
+    .metric-icon.inventory { background: #FF9800; }
+    .metric-icon.turnover { background: #9C27B0; }
+    
+    .metric-info h3 {
+        font-size: 0.9rem;
+        color: #777;
+        margin-bottom: 0.25rem;
+    }
+    
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+    
+    .metric-comparison, .metric-detail {
+        font-size: 0.85rem;
+    }
+    
+    .metric-comparison.positive { color: #4CAF50; }
+    .metric-comparison.negative { color: #F44336; }
+    
+    /* Dashboard Sections */
+    .dashboard-section {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .dashboard-section h3 {
+        color: #2c3e50;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    /* Alerts */
+    .alerts-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    
+    .alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 1rem;
+        border-radius: 6px;
+    }
+    
+    .alert.critical {
+        background: #ffebee;
+        border-left: 4px solid #F44336;
+    }
+    
+    .alert.warning {
+        background: #fff8e1;
+        border-left: 4px solid #FFC107;
+    }
+    
+    .alert.info {
+        background: #e3f2fd;
+        border-left: 4px solid #2196F3;
+    }
+    
+    .alert i {
+        font-size: 1.25rem;
+        margin-top: 0.1rem;
+    }
+    
+    .alert.critical i { color: #F44336; }
+    .alert.warning i { color: #FFC107; }
+    .alert.info i { color: #2196F3; }
+    
+    .alert-content h4 {
+        font-size: 0.95rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .alert-content p {
+        font-size: 0.85rem;
+        color: #666;
+    }
+    
+    .no-alerts {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        color: #4CAF50;
+    }
+    
+    .no-alerts i {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    /* Two-column layout */
+    .dashboard-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    @media (max-width: 992px) {
+        .dashboard-columns {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    /* Tables */
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .data-table th {
+        background: #f5f7f9;
+        padding: 0.75rem;
+        text-align: left;
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 0.9rem;
+    }
+    
+    .data-table td {
+        padding: 0.75rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.9rem;
+    }
+    
+    .data-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .table-footer {
+        padding: 0.5rem;
+        text-align: center;
+        font-size: 0.85rem;
+        color: #777;
+        background: #f9f9f9;
+        border-radius: 0 0 8px 8px;
+    }
+    
+    /* ABC Classes */
+    .abc-class {
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .abc-class.A { background: #e8f5e9; color: #4CAF50; }
+    .abc-class.B { background: #e3f2fd; color: #2196F3; }
+    .abc-class.C { background: #fff8e1; color: #FF9800; }
+    
+    /* Status Indicators */
+    .status-indicator {
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .status-indicator.healthy { background: #e8f5e9; color: #4CAF50; }
+    .status-indicator.warning { background: #fff8e1; color: #FF9800; }
+    .status-indicator.critical { background: #ffebee; color: #F44336; }
+    
+    /* Financial Ratios */
+    .ratios-container {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+    
+    @media (max-width: 576px) {
+        .ratios-container {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    .ratio-item {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        background: #f9f9f9;
+        border-radius: 8px;
+    }
+    
+    .ratio-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        min-width: 80px;
+        text-align: center;
+    }
+    
+    .ratio-value.good { color: #4CAF50; }
+    .ratio-value.average { color: #FF9800; }
+    .ratio-value.poor { color: #F44336; }
+    
+    .ratio-info h4 {
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .ratio-info p {
+        font-size: 0.85rem;
+        color: #666;
+    }
+    
+    /* Attention Grid */
+    .attention-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1rem;
+    }
+    
+    .attention-card {
+        border-radius: 8px;
+        padding: 1.25rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    
+    .attention-card.critical {
+        background: #ffebee;
+        border-top: 4px solid #F44336;
+    }
+    
+    .attention-card.warning {
+        background: #fff8e1;
+        border-top: 4px solid #FFC107;
+    }
+    
+    .attention-card.info {
+        background: #e3f2fd;
+        border-top: 4px solid #2196F3;
+    }
+    
+    .attention-card h4 {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+    
+    .attention-card ul {
+        list-style: none;
+    }
+    
+    .attention-card li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .attention-card li:last-child {
+        border-bottom: none;
+    }
+    
+    .item-detail {
+        font-size: 0.85rem;
+        color: #666;
+    }
+    
+    .action-btn {
+        padding: 0.25rem 0.5rem;
+        background: #2c3e50;
+        color: white;
+        text-decoration: none;
+        border-radius: 4px;
+        font-size: 0.8rem;
+    }
+    
+    .card-footer {
+        margin-top: 0.75rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.1);
+        text-align: center;
+        font-size: 0.85rem;
+        color: #666;
+    }
+    
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+        .dashboard-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .period-selector {
+            align-items: flex-start;
+        }
+        
+        .metrics-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .attention-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}

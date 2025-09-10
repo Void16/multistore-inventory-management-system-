@@ -1,0 +1,266 @@
+{% extends "core/base.html" %}
+{% block title %}Create System{% endblock %}
+{% block content %}
+<div class="create-system-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <i class="fas fa-store"></i>
+            <h2>Create Your Store System</h2>
+            <p>Get started with your MultiStore inventory management system</p>
+        </div>
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="error-message">
+                <i class="fas fa-exclamation-circle"></i>
+                {{ form.non_field_errors }}
+            </div>
+            {% endif %}
+
+            {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">
+                    <i class="fas fa-{% if field.name == 'username' %}user{% elif field.name == 'email' %}envelope{% elif field.name == 'password1' %}lock{% elif field.name == 'password2' %}lock{% elif field.name == 'system_name' %}store{% else %}tag{% endif %}"></i>
+                    {{ field.label }}
+                </label>
+                {{ field }}
+                {% if field.help_text %}
+                    <div class="help-text">{{ field.help_text }}</div>
+                {% endif %}
+                {% if field.errors %}
+                    <div class="field-error">{{ field.errors }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <button type="submit" class="btn-auth">
+                <i class="fas fa-plus-circle"></i> Create System
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have a system? <a href="{% url 'login' %}" class="auth-link">Login here</a></p>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Create System Styles */
+    .create-system-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 80vh;
+        padding: 2rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    
+    .auth-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        padding: 2.5rem;
+        width: 100%;
+        max-width: 450px;
+        margin: 0 auto;
+    }
+    
+    .auth-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .auth-header i {
+        font-size: 2.5rem;
+        color: #667eea;
+        margin-bottom: 1rem;
+        display: block;
+    }
+    
+    .auth-header h2 {
+        color: #2c3e50;
+        margin-bottom: 0.5rem;
+        font-size: 1.5rem;
+    }
+    
+    .auth-header p {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    /* Form Styles */
+    .auth-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 500;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 1rem;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .help-text {
+        font-size: 0.8rem;
+        color: #7f8c8d;
+        margin-top: 0.25rem;
+    }
+    
+    /* Buttons */
+    .btn-auth {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 1rem;
+        border-radius: 8px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1rem;
+    }
+    
+    .btn-auth:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+    
+    /* Error Messages */
+    .error-message {
+        background: #fee;
+        color: #c53030;
+        padding: 1rem;
+        border-radius: 8px;
+        border-left: 4px solid #c53030;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .field-error {
+        color: #c53030;
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+    }
+    
+    /* Footer */
+    .auth-footer {
+        text-align: center;
+        margin-top: 1.5rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .auth-footer p {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .auth-link {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.2s;
+    }
+    
+    .auth-link:hover {
+        color: #764ba2;
+        text-decoration: underline;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 480px) {
+        .create-system-container {
+            padding: 1rem;
+        }
+        
+        .auth-card {
+            padding: 2rem 1.5rem;
+        }
+        
+        .auth-header h2 {
+            font-size: 1.3rem;
+        }
+        
+        .auth-header i {
+            font-size: 2rem;
+        }
+    }
+</style>
+
+<script>
+    // Add form validation and enhancement
+    document.addEventListener('DOMContentLoaded', function() {
+        // Focus on the first input field
+        const firstInput = document.querySelector('.form-group input');
+        if (firstInput) {
+            firstInput.focus();
+        }
+        
+        // Add password strength indicator
+        const passwordInputs = document.querySelectorAll('input[type="password"]');
+        passwordInputs.forEach(input => {
+            input.addEventListener('input', function(e) {
+                const password = this.value;
+                const strengthIndicator = this.parentElement.querySelector('.password-strength') || 
+                                         document.createElement('div');
+                
+                if (!strengthIndicator.classList.contains('password-strength')) {
+                    strengthIndicator.className = 'password-strength';
+                    this.parentElement.appendChild(strengthIndicator);
+                }
+                
+                let strength = 0;
+                if (password.length >= 8) strength++;
+                if (/[A-Z]/.test(password)) strength++;
+                if (/[0-9]/.test(password)) strength++;
+                if (/[^A-Za-z0-9]/.test(password)) strength++;
+                
+                strengthIndicator.innerHTML = [
+                    'Very Weak',
+                    'Weak',
+                    'Medium',
+                    'Strong',
+                    'Very Strong'
+                ][strength];
+                
+                strengthIndicator.className = 'password-strength strength-' + strength;
+            });
+        });
+    });
+</script>
+{% endblock %}

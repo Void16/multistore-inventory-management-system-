@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiStore</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Base styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        /* Modern Navigation styles */
+        nav {
+            background: linear-gradient(135deg, #6c5ce7, #8e44ad);
+            color: white;
+            padding: 0.5rem 1rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .nav-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .brand {
+            font-size: 1.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            flex-shrink: 0;
+            padding: 0.5rem 0;
+        }
+        
+        .brand i {
+            margin-right: 0.5rem;
+            font-size: 1.8rem;
+        }
+        
+        .nav-content {
+            display: flex;
+            align-items: center;
+            flex: 1;
+            min-width: 0; /* Allows flex item to shrink below content size */
+        }
+        
+        .nav-main-links {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE and Edge */
+            padding: 0.5rem 0;
+            margin: 0 0.5rem;
+            flex: 1;
+            min-width: 0; /* Allows flex item to shrink below content size */
+        }
+        
+        .nav-main-links::-webkit-scrollbar {
+            display: none; /* Chrome, Safari and Opera */
+        }
+        
+        .nav-main-links a {
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .nav-main-links a:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .nav-main-links a.active {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .nav-main-links i {
+            margin-right: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        /* User actions - always visible */
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+            margin-left: auto;
+        }
+        
+        .user-actions a {
+            color: white;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+        
+        .user-actions a:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .user-actions a.logout {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .user-actions a.logout:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .user-actions a.delete-system {
+            background: rgba(231, 76, 60, 0.2);
+        }
+        
+        .user-actions a.delete-system:hover {
+            background: rgba(231, 76, 60, 0.3);
+        }
+        
+        /* Mobile menu */
+        .menu-toggle {
+            display: none;
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        
+        .menu-toggle:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        /* Scroll indicators */
+        .scroll-indicator {
+            display: none;
+            color: white;
+            font-size: 1.2rem;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        
+        /* Main content */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        
+        /* Messages */
+        .messages {
+            margin-bottom: 1.5rem;
+        }
+        
+        .messages p {
+            background: #e3f2fd;
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            border-left: 4px solid #2196f3;
+        }
+        
+        /* Content card */
+        .content-card {
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+        
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            background: #343a40;
+            color: white;
+            border-radius: 12px 12px 0 0;
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 1024px) {
+            .nav-main-links {
+                gap: 0.25rem;
+            }
+            
+            .nav-main-links a {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.9rem;
+            }
+            
+            .nav-main-links i {
+                margin-right: 0.3rem;
+                font-size: 1rem;
+            }
+            
+            .user-actions a {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.9rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+            
+            .nav-content {
+                position: fixed;
+                top: 0;
+                right: -100%;
+                height: 100vh;
+                width: 85%;
+                max-width: 320px;
+                background: linear-gradient(135deg, #6c5ce7, #8e44ad);
+                flex-direction: column;
+                padding: 2rem 1rem;
+                box-shadow: -5px 0 25px rgba(0, 0, 0, 0.15);
+                transition: right 0.3s ease;
+                z-index: 1000;
+                overflow-y: auto;
+            }
+            
+            .nav-content.active {
+                right: 0;
+            }
+            
+            .nav-main-links {
+                flex-direction: column;
+                gap: 0.5rem;
+                margin: 1rem 0;
+                overflow-x: visible;
+                width: 100%;
+            }
+            
+            .nav-main-links a {
+                padding: 1rem;
+                justify-content: flex-start;
+                border-radius: 6px;
+                width: 100%;
+            }
+            
+            .user-actions {
+                flex-direction: column;
+                width: 100%;
+                margin-top: 1rem;
+                margin-left: 0;
+            }
+            
+            .user-actions a {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .scroll-indicator {
+                display: none !important;
+            }
+            
+            .close-menu {
+                position: absolute;
+                top: 1rem;
+                right: 1rem;
+                background: none;
+                border: none;
+                color: white;
+                font-size: 1.5rem;
+                cursor: pointer;
+                padding: 0.5rem;
+                border-radius: 6px;
+            }
+            
+            .close-menu:hover {
+                background: rgba(255, 255, 255, 0.1);
+            }
+            
+            .overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                opacity: 0;
+                visibility: hidden;
+                transition: all 0.3s ease;
+                z-index: 999;
+            }
+            
+            .overlay.active {
+                opacity: 1;
+                visibility: visible;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .brand {
+                font-size: 1.2rem;
+            }
+            
+            .brand i {
+                font-size: 1.5rem;
+            }
+        }
+        
+        /* Show scroll indicators on desktop when needed */
+        @media (min-width: 769px) {
+            .nav-container {
+                position: relative;
+            }
+            
+            .scroll-indicator {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 30px;
+                height: 40px;
+                position: absolute;
+                top: 50%;
+                transform: translateY(-50%);
+                z-index: 10;
+            }
+            
+            .scroll-left {
+                left: 120px; /* Position after brand */
+                background: linear-gradient(90deg, rgba(108, 92, 231, 0.9) 0%, rgba(108, 92, 231, 0.5) 70%, transparent 100%);
+            }
+            
+            .scroll-right {
+                right: 250px; /* Position before user actions */
+                background: linear-gradient(270deg, rgba(108, 92, 231, 0.9) 0%, rgba(108, 92, 231, 0.5) 70%, transparent 100%);
+            }
+        }
+        
+        /* Login form styles */
+        .auth-container {
+            max-width: 400px;
+            margin: 2rem auto;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .btn {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5649c9;
+        }
+        
+        .btn-block {
+            display: block;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-container">
+            <div class="brand">
+                <i class="fas fa-store"></i>
+                <span>MultiStore</span>
+            </div>
+            
+            <div class="scroll-indicator scroll-left">
+                <i class="fas fa-chevron-left"></i>
+            </div>
+            
+            <div class="nav-content" id="navContent">
+                {% if user.is_authenticated %}
+                <button class="close-menu" id="closeMenu">
+                    <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="nav-main-links">
+                    <a href="{% url 'dashboard' %}" class="active">
+                        <i class="fas fa-chart-line"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="{% url 'categories' %}">
+                        <i class="fas fa-tags"></i>
+                        <span>Categories</span>
+                    </a>
+                    <a href="{% url 'colors' %}">
+                        <i class="fas fa-palette"></i>
+                        <span>Colors</span>
+                    </a>
+                    <a href="{% url 'inventory' %}">
+                        <i class="fas fa-boxes"></i>
+                        <span>Inventory</span>
+                    </a>
+                    <a href="{% url 'sell' %}">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span>Sell</span>
+                    </a>
+                    <a href="{% url 'buyers' %}">
+                        <i class="fas fa-users"></i>
+                        <span>Buyers</span>
+                    </a>
+                    <a href="{% url 'daily_sales_report' %}">
+                        <i class="fas fa-users"></i>
+                        <span>Daily Report</span>
+                    </a>
+                    {% if user.role == 'MAIN_ADMIN' %}
+                    <a href="{% url 'custom_admin' %}">
+                        <i class="fas fa-cogs"></i>
+                        <span>Admin Dashboard</span>
+                    </a>
+                    <a href="{% url 'users_admin' %}">
+                        <i class="fas fa-user-cog"></i>
+                        <span>Users</span>
+                    </a>
+                    {% endif %}
+                </div>
+                
+                <div class="user-actions">
+                    {% if user.role == 'MAIN_ADMIN' %}
+                    <a href="{% url 'delete_tenant' %}" class="delete-system">
+                        <i class="fas fa-trash-alt"></i>
+                        <span>Delete System</span>
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'logout' %}" class="logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </a>
+                </div>
+                {% else %}
+                <button class="close-menu" id="closeMenu">
+                    <i class="fas fa-times"></i>
+                </button>
+                
+                <div class="nav-main-links">
+                    <a href="{% url 'login' %}">
+                        <i class="fas fa-sign-in-alt"></i>
+                        <span>Login</span>
+                    </a>
+                    <a href="{% url 'admin_signup' %}">
+                        <i class="fas fa-user-plus"></i>
+                        <span>Create System</span>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="scroll-indicator scroll-right">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+            
+            <button class="menu-toggle" id="menuToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+        </div>
+    </nav>
+    
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="container">
+        <div class="messages">
+            {% for m in messages %}
+            <p>{{ m }}</p>
+            {% endfor %}
+        </div>
+        
+        <div class="content-card">
+            {% block content %}
+            <!-- Default content for demonstration -->
+            <h2>Welcome to MultiStore</h2>
+            <p>Your inventory management solution.</p>
+            
+            {% if not user.is_authenticated %}
+            <div class="auth-container">
+                <h3>Login to continue</h3>
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" placeholder="Enter your username">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" placeholder="Enter your password">
+                </div>
+                <button class="btn btn-block">Login</button>
+                <p style="text-align: center; margin-top: 1rem;">
+                    Don't have an account? <a href="{% url 'admin_signup' %}">Create System</a>
+                </p>
+            </div>
+            {% else %}
+            <p>Select an option from the menu to get started.</p>
+            {% endif %}
+            {% endblock %}
+        </div>
+    </div>
+    
+    <footer>
+        <p>&copy; 2025 MultiStore.Glitch made it and  All rights reserved.</p>
+    </footer>
+    
+    <script>
+        // Mobile menu functionality
+        const menuToggle = document.getElementById('menuToggle');
+        const closeMenu = document.getElementById('closeMenu');
+        const navContent = document.getElementById('navContent');
+        const overlay = document.getElementById('overlay');
+        
+        if (menuToggle && closeMenu && navContent && overlay) {
+            menuToggle.addEventListener('click', () => {
+                navContent.classList.add('active');
+                overlay.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            });
+            
+            closeMenu.addEventListener('click', () => {
+                navContent.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            });
+            
+            overlay.addEventListener('click', () => {
+                navContent.classList.remove('active');
+                overlay.classList.remove('active');
+                document.body.style.overflow = 'auto';
+            });
+        }
+        
+        // Horizontal scrolling for navigation with indicators
+        document.addEventListener('DOMContentLoaded', function() {
+            const navLinks = document.querySelector('.nav-main-links');
+            const scrollLeft = document.querySelector('.scroll-left');
+            const scrollRight = document.querySelector('.scroll-right');
+            
+            if (navLinks && scrollLeft && scrollRight) {
+                // Function to update scroll indicators
+                function updateScrollIndicators() {
+                    if (navLinks.scrollLeft > 0) {
+                        scrollLeft.style.display = 'flex';
+                    } else {
+                        scrollLeft.style.display = 'none';
+                    }
+                    
+                    if (navLinks.scrollWidth > navLinks.clientWidth && 
+                        navLinks.scrollLeft < (navLinks.scrollWidth - navLinks.clientWidth)) {
+                        scrollRight.style.display = 'flex';
+                    } else {
+                        scrollRight.style.display = 'none';
+                    }
+                }
+                
+                // Initial check
+                updateScrollIndicators();
+                
+                // Scroll event listener
+                navLinks.addEventListener('scroll', updateScrollIndicators);
+                
+                // Scroll left on click
+                scrollLeft.addEventListener('click', function() {
+                    navLinks.scrollBy({ left: -200, behavior: 'smooth' });
+                });
+                
+                // Scroll right on click
+                scrollRight.addEventListener('click', function() {
+                    navLinks.scrollBy({ left: 200, behavior: 'smooth' });
+                });
+                
+                // Also update on window resize
+                window.addEventListener('resize', updateScrollIndicators);
+            }
+            
+            // Set active menu item based on current URL
+            const currentLocation = window.location.pathname;
+            const navItems = document.querySelectorAll('.nav-main-links a');
+            
+            navItems.forEach(item => {
+                if (currentLocation.includes(item.getAttribute('href'))) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

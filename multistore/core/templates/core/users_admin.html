@@ -1,0 +1,489 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="users-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-users"></i> User Management</h2>
+        <div class="system-key">
+            <span class="key-label">System Key:</span>
+            <span class="key-value">{{ system_key }}</span>
+            <i class="fas fa-key" title="System Identification Key"></i>
+        </div>
+    </div>
+
+    <!-- Create User Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-user-plus"></i> Create New User</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" class="user-form">
+                {% csrf_token %}
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="username">
+                            <i class="fas fa-user"></i> Username
+                        </label>
+                        <input type="text" name="username" placeholder="Enter username" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">
+                            <i class="fas fa-envelope"></i> Email
+                        </label>
+                        <input type="email" name="email" placeholder="Enter email address">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="role">
+                            <i class="fas fa-shield-alt"></i> Role
+                        </label>
+                        <select name="role">
+                            <option value="STAFF">Staff</option>
+                            <option value="MAIN_ADMIN">Main Admin</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>&nbsp;</label>
+                        <button type="submit" class="btn-primary">
+                            <i class="fas fa-plus"></i> Create User
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> System Users</h3>
+            <span class="badge">{{ users|length }} user{{ users|pluralize }}</span>
+        </div>
+        <div class="card-body">
+            {% if users %}
+            <div class="table-container">
+                <table class="users-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Joined</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr class="{% if u == request.user %}current-user{% endif %}">
+                            <td class="user-username" data-label="Username">
+                                <i class="fas fa-user"></i>
+                                {{ u.username }}
+                                {% if u == request.user %}
+                                <span class="you-badge">You</span>
+                                {% endif %}
+                            </td>
+                            <td class="user-email" data-label="Email">{{ u.email|default:"-" }}</td>
+                            <td class="user-role" data-label="Role">
+                                <span class="role-badge {% if u.role == 'MAIN_ADMIN' %}role-admin{% else %}role-staff{% endif %}">
+                                    {{ u.role }}
+                                </span>
+                            </td>
+                            <td class="user-joined" data-label="Joined">{{ u.date_joined|date:"M d, Y" }}</td>
+                            <td class="user-actions" data-label="Actions">
+                                {% if u != request.user %}
+                                <a href="{% url 'user_delete' u.pk %}" class="btn-danger" onclick="return confirm('Are you sure you want to delete {{ u.username }}? This action cannot be undone.');">
+                                    <i class="fas fa-trash"></i> Delete
+                                </a>
+                                {% else %}
+                                <span class="no-action">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>No users found</p>
+                <small>Create the first user using the form above</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Users Management Styles */
+    .users-container {
+        padding: 1rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .system-key {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: #f8f9fa;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-size: 0.9rem;
+    }
+    
+    .key-label {
+        color: #6c757d;
+        font-weight: 500;
+    }
+    
+    .key-value {
+        color: #2c3e50;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+    }
+    
+    /* Card Styles */
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+    
+    .badge {
+        background: #f5f7f9;
+        color: #777;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Form Styles */
+    .user-form {
+        margin-bottom: 0;
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        align-items: end;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 500;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .form-group input,
+    .form-group select {
+        padding: 0.75rem;
+        border: 2px solid #e9ecef;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+    }
+    
+    .btn-primary:hover {
+        background: #2980b9;
+    }
+    
+    .btn-danger {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        transition: background 0.2s;
+    }
+    
+    .btn-danger:hover {
+        background: #c0392b;
+    }
+    
+    /* Table Styles */
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .users-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .users-table th {
+        background: #f5f7f9;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+    
+    .users-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.9rem;
+    }
+    
+    .users-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .users-table tr:hover {
+        background: #f9f9f9;
+    }
+    
+    .current-user {
+        background: #e8f5e9 !important;
+    }
+    
+    /* Table Cell Styles */
+    .user-username {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-weight: 500;
+    }
+    
+    .you-badge {
+        background: #28a745;
+        color: white;
+        padding: 0.2rem 0.5rem;
+        border-radius: 10px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+    
+    .user-email {
+        color: #7f8c8d;
+    }
+    
+    .role-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .role-admin {
+        background: #ffeaa7;
+        color: #d35400;
+    }
+    
+    .role-staff {
+        background: #dfe6e9;
+        color: #636e72;
+    }
+    
+    .user-joined {
+        color: #7f8c8d;
+        white-space: nowrap;
+    }
+    
+    .no-action {
+        color: #bdc3c7;
+        font-style: italic;
+    }
+    
+    /* Empty State */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        color: #bdc3c7;
+        text-align: center;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+        font-size: 1.1rem;
+        color: #95a5a6;
+        margin-bottom: 0.5rem;
+    }
+    
+    .empty-state small {
+        color: #bdc3c7;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .form-grid {
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .users-container {
+            padding: 0.5rem;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .users-table {
+            font-size: 0.8rem;
+        }
+        
+        .users-table th,
+        .users-table td {
+            padding: 0.75rem 0.5rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .card-header {
+            padding: 1rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .users-table {
+            display: block;
+        }
+        
+        .users-table thead {
+            display: none;
+        }
+        
+        .users-table tr {
+            display: block;
+            margin-bottom: 1rem;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 0.75rem;
+        }
+        
+        .users-table td {
+            display: block;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .users-table td:last-child {
+            border-bottom: none;
+        }
+        
+        .users-table td::before {
+            content: attr(data-label);
+            font-weight: bold;
+            display: block;
+            font-size: 0.8rem;
+            color: #777;
+            margin-bottom: 0.25rem;
+        }
+    }
+</style>
+
+<script>
+    // Add responsive labels for mobile table
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.innerWidth <= 576) {
+            const cells = document.querySelectorAll('.users-table td');
+            cells.forEach(cell => {
+                const header = cell.getAttribute('data-label');
+                if (header) {
+                    cell.setAttribute('data-label', header);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

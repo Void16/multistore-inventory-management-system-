@@ -1,0 +1,379 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="restock-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-box-open"></i> Restock Item</h2>
+        <a href="{% url 'inventory' %}" class="btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Inventory
+        </a>
+    </div>
+
+    <!-- Item Information -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-info-circle"></i> Item Details</h3>
+        </div>
+        <div class="card-body">
+            <div class="item-details-grid">
+                <div class="detail-item">
+                    <span class="detail-label">Category:</span>
+                    <span class="detail-value">{{ item.category.name }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Item Name:</span>
+                    <span class="detail-value">{{ item.name }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Color:</span>
+                    <span class="detail-value">{{ item.color.name|default:"-" }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Current Quantity:</span>
+                    <span class="detail-value {% if item.quantity <= 0 %}out-of-stock{% elif item.quantity < 10 %}low-stock{% endif %}">
+                        {{ item.quantity }}
+                    </span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Cost Price:</span>
+                    <span class="detail-value">${{ item.cost_price }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Selling Price:</span>
+                    <span class="detail-value">${{ item.selling_price }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value status-badge {% if item.is_out_of_stock %}status-out{% else %}status-ok{% endif %}">
+                        {% if item.is_out_of_stock %}Out of Stock{% else %}In Stock{% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restock Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-edit"></i> Update Stock</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" class="restock-form">
+                {% csrf_token %}
+                
+                {% if form.non_field_errors %}
+                <div class="error-message">
+                    <i class="fas fa-exclamation-circle"></i>
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="form-grid">
+                    {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">
+                            <i class="fas fa-{% if field.name == 'quantity' %}boxes{% elif field.name == 'cost_price' %}dollar-sign{% else %}tag{% endif %}"></i>
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <div class="help-text">{{ field.help_text }}</div>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div class="field-error">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-save"></i> Update Stock
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Restock Styles */
+    .restock-container {
+        padding: 1rem;
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    /* Card Styles */
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Item Details */
+    .item-details-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .detail-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .detail-label {
+        font-weight: 500;
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .detail-value {
+        font-weight: 500;
+        color: #2c3e50;
+        font-size: 1rem;
+    }
+    
+    .detail-value.out-of-stock {
+        color: #e74c3c;
+    }
+    
+    .detail-value.low-stock {
+        color: #f39c12;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .status-ok {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    .status-out {
+        background: #ffebee;
+        color: #c62828;
+    }
+    
+    /* Form Styles */
+    .restock-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 500;
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 0.75rem;
+        border: 2px solid #e9ecef;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+    
+    .help-text {
+        font-size: 0.8rem;
+        color: #7f8c8d;
+        margin-top: 0.25rem;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+        max-width: fit-content;
+    }
+    
+    .btn-primary:hover {
+        background: #2980b9;
+    }
+    
+    .btn-secondary {
+        background: #95a5a6;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+    }
+    
+    .btn-secondary:hover {
+        background: #7f8c8d;
+        color: white;
+        text-decoration: none;
+    }
+    
+    /* Error Messages */
+    .error-message {
+        background: #fee;
+        color: #c53030;
+        padding: 1rem;
+        border-radius: 6px;
+        border-left: 4px solid #c53030;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+    }
+    
+    .field-error {
+        color: #c53030;
+        font-size: 0.8rem;
+        margin-top: 0.25rem;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .restock-container {
+            padding: 0.5rem;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .item-details-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .btn-primary {
+            width: 100%;
+            justify-content: center;
+            max-width: none;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .card-header {
+            padding: 1rem;
+        }
+    }
+</style>
+
+<script>
+    // Add input validation and enhancement
+    document.addEventListener('DOMContentLoaded', function() {
+        // Focus on the first input field
+        const firstInput = document.querySelector('.form-group input');
+        if (firstInput) {
+            firstInput.focus();
+        }
+        
+        // Add input validation for numeric fields
+        const quantityInput = document.querySelector('input[name="quantity"]');
+        const costInput = document.querySelector('input[name="cost_price"]');
+        const priceInput = document.querySelector('input[name="selling_price"]');
+        
+        if (quantityInput) {
+            quantityInput.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+        }
+        
+        if (costInput) {
+            costInput.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9.]/g, '');
+            });
+        }
+        
+        if (priceInput) {
+            priceInput.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9.]/g, '');
+            });
+        }
+    });
+</script>
+{% endblock %}

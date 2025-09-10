@@ -1,0 +1,630 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="inventory-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-boxes"></i> Inventory Management</h2>
+        <span class="badge">{{ items|length }} item{{ items|pluralize }}</span>
+    </div>
+
+    <!-- Add Item Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-plus-circle"></i> Add New Inventory Item</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" class="inventory-form">
+                {% csrf_token %}
+                <div class="form-grid">
+                    {% for field in form %}
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div class="error-message">{{ field.errors }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-save"></i> Save Item
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inventory Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> Inventory Items</h3>
+        </div>
+        <div class="card-body">
+            {% if items %}
+            <!-- Desktop Table View -->
+            <div class="table-container desktop-view">
+                <table class="inventory-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Category</th>
+                            <th>Color</th>
+                            <th>Qty</th>
+                            <th>Cost</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for i in items %}
+                        <tr>
+                            <td class="item-name" data-label="Name">{{ i.name }}</td>
+                            <td class="item-category" data-label="Category">
+    {{ i.category.name }} ({{ i.category.get_category_type_display }})
+</td>
+
+                            <td class="item-color" data-label="Color">
+                                {% if i.color %}
+                                    <span class="color-badge" style="background-color: {{ i.color.name.lower }};">{{ i.color.name }}</span>
+                                {% else %}
+                                    <span class="no-color">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="item-quantity {% if i.quantity <= 0 %}out-of-stock{% elif i.quantity < 10 %}low-stock{% endif %}" data-label="Quantity">
+                                {{ i.quantity }}
+                            </td>
+                            <td class="item-cost" data-label="Cost Price">${{ i.cost_price }}</td>
+                            <td class="item-price" data-label="Selling Price">${{ i.selling_price }}</td>
+                            <td class="item-status" data-label="Status">
+                                <span class="status-badge {% if i.is_out_of_stock %}status-out{% else %}status-ok{% endif %}">
+                                    {% if i.is_out_of_stock %}OUT{% else %}OK{% endif %}
+                                </span>
+                            </td>
+                            <td class="item-actions" data-label="Actions">
+                                <a href="{% url 'restock_item' i.pk %}" class="btn-icon btn-primary" title="Update">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="post" action="{% url 'delete_inventory_item' i.pk %}" class="delete-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-icon btn-danger" title="Delete" onclick="return confirm('Are you sure you want to delete {{ i.name }}?')">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Mobile Card View -->
+            <div class="mobile-view">
+                <div class="inventory-cards">
+                    {% for i in items %}
+                    <div class="inventory-card">
+                        <div class="card-header">
+                            <h4 class="item-name">{{ i.name }}</h4>
+                            <span class="status-badge {% if i.is_out_of_stock %}status-out{% else %}status-ok{% endif %}">
+                                {% if i.is_out_of_stock %}OUT{% else %}OK{% endif %}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-row">
+    <div class="card-label">Category:</div>
+    <div class="card-value">
+        {{ i.category.name }} ({{ i.category.get_category_type_display }})
+    </div>
+</div>
+                            <div class="card-row">
+                                <div class="card-label">Color:</div>
+                                <div class="card-value">
+                                    {% if i.color %}
+                                        <span class="color-badge" style="background-color: {{ i.color.name.lower }};">{{ i.color.name }}</span>
+                                    {% else %}
+                                        <span class="no-color">-</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Quantity:</div>
+                                <div class="card-value {% if i.quantity <= 0 %}out-of-stock{% elif i.quantity < 10 %}low-stock{% endif %}">
+                                    {{ i.quantity }}
+                                </div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Cost Price:</div>
+                                <div class="card-value">${{ i.cost_price }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Selling Price:</div>
+                                <div class="card-value">${{ i.selling_price }}</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <a href="{% url 'restock_item' i.pk %}" class="btn-primary btn-sm">
+                                <i class="fas fa-edit"></i> Update
+                            </a>
+                            <form method="post" action="{% url 'delete_inventory_item' i.pk %}" class="delete-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-danger btn-sm" onclick="return confirm('Are you sure you want to delete {{ i.name }}?')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-box-open"></i>
+                <p>No inventory items found</p>
+                <small>Add your first item using the form above</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Inventory Styles */
+    .inventory-container {
+        padding: 1rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .badge {
+        background: #f5f7f9;
+        color: #777;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    /* Card Styles */
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Form Styles */
+    .inventory-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 500;
+        color: #2c3e50;
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+    
+    .error-message {
+        color: #e74c3c;
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+        max-width: fit-content;
+    }
+    
+    .btn-primary:hover {
+        background: #2980b9;
+    }
+    
+    .btn-primary.btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+    }
+    
+    .btn-danger {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 0.5rem;
+        border-radius: 4px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.2s;
+    }
+    
+    .btn-danger:hover {
+        background: #c0392b;
+    }
+    
+    .btn-danger.btn-sm {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .btn-icon {
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        text-decoration: none;
+    }
+    
+    /* Table Styles */
+    .table-container {
+        overflow-x: auto;
+    }
+    
+    .inventory-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .inventory-table th {
+        background: #f5f7f9;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+    
+    .inventory-table td {
+        padding: 1rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.9rem;
+    }
+    
+    .inventory-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .inventory-table tr:hover {
+        background: #f9f9f9;
+    }
+    
+    /* Table Cell Styles */
+    .item-name {
+        font-weight: 500;
+        color: #2c3e50;
+    }
+    
+    .item-category {
+        color: #7f8c8d;
+    }
+    
+    .color-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: white;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+    }
+    
+    .no-color {
+        color: #bdc3c7;
+        font-style: italic;
+    }
+    
+    .item-quantity {
+        font-weight: 600;
+        text-align: center;
+    }
+    
+    .item-quantity.out-of-stock {
+        color: #e74c3c;
+    }
+    
+    .item-quantity.low-stock {
+        color: #f39c12;
+    }
+    
+    .item-cost, .item-price {
+        font-weight: 500;
+        text-align: right;
+    }
+    
+    .item-cost {
+        color: #7f8c8d;
+    }
+    
+    .item-price {
+        color: #27ae60;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .status-ok {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+    
+    .status-out {
+        background: #ffebee;
+        color: #c62828;
+    }
+    
+    .item-actions {
+        display: flex;
+        gap: 0.5rem;
+        white-space: nowrap;
+    }
+    
+    .delete-form {
+        margin: 0;
+        display: inline;
+    }
+    
+    /* Mobile Card View */
+    .mobile-view {
+        display: none;
+    }
+    
+    .inventory-cards {
+        display: grid;
+        gap: 1rem;
+    }
+    
+    .inventory-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+    
+    .inventory-card .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .inventory-card .card-header h4 {
+        margin: 0;
+        color: #2c3e50;
+    }
+    
+    .inventory-card .card-body {
+        padding: 1rem;
+    }
+    
+    .card-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f5f5f5;
+    }
+    
+    .card-row:last-child {
+        border-bottom: none;
+    }
+    
+    .card-label {
+        font-weight: 500;
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .card-value {
+        color: #2c3e50;
+        font-size: 0.9rem;
+    }
+    
+    .inventory-card .card-footer {
+        display: flex;
+        gap: 0.5rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-top: 1px solid #eee;
+    }
+    
+    .inventory-card .card-footer .btn-primary,
+    .inventory-card .card-footer .btn-danger {
+        flex: 1;
+        justify-content: center;
+    }
+    
+    /* Empty State */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        color: #bdc3c7;
+        text-align: center;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+        font-size: 1.1rem;
+        color: #95a5a6;
+        margin-bottom: 0.5rem;
+    }
+    
+    .empty-state small {
+        color: #bdc3c7;
+    }
+    
+    /* Common color mappings for badges */
+    .color-badge[style*="red"] { background-color: #dc3545 !important; }
+    .color-badge[style*="blue"] { background-color: #007bff !important; }
+    .color-badge[style*="green"] { background-color: #28a745 !important; }
+    .color-badge[style*="yellow"] { background-color: #ffc107 !important; color: #000 !important; text-shadow: none !important; }
+    .color-badge[style*="purple"] { background-color: #6f42c1 !important; }
+    .color-badge[style*="orange"] { background-color: #fd7e14 !important; }
+    .color-badge[style*="pink"] { background-color: #e83e8c !important; }
+    .color-badge[style*="black"] { background-color: #000 !important; }
+    .color-badge[style*="white"] { background-color: #fff !important; color: #000 !important; border: 1px solid #ddd !important; text-shadow: none !important; }
+    .color-badge[style*="gray"], .color-badge[style*="grey"] { background-color: #6c757d !important; }
+    .color-badge[style*="brown"] { background-color: #795548 !important; }
+    
+    /* Responsive Design */
+    @media (max-width: 1024px) {
+        .form-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .inventory-container {
+            padding: 0.5rem;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .inventory-table {
+            font-size: 0.8rem;
+        }
+        
+        .inventory-table th,
+        .inventory-table td {
+            padding: 0.5rem;
+        }
+        
+        .item-actions {
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .btn-primary {
+            width: 100%;
+            justify-content: center;
+            max-width: none;
+        }
+        
+        .desktop-view {
+            display: none;
+        }
+        
+        .mobile-view {
+            display: block;
+        }
+    }
+</style>
+
+<script>
+    // Add responsive labels for mobile table
+    document.addEventListener('DOMContentLoaded', function() {
+        if (window.innerWidth <= 576) {
+            const cells = document.querySelectorAll('.inventory-table td');
+            cells.forEach(cell => {
+                const header = cell.getAttribute('data-label');
+                if (header) {
+                    cell.setAttribute('data-label', header);
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

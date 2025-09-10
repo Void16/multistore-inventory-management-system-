@@ -1,0 +1,674 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="buyers-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-users"></i> Buyers & Sales History</h2>
+        <div class="header-actions">
+            <form method="get" class="search-form">
+                <div class="search-input">
+                    <i class="fas fa-search"></i>
+                    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Search buyers by name or phone...">
+                </div>
+                <button type="submit" class="btn-primary">Search</button>
+            </form>
+            
+            <form method="post" action="{% url 'delete_all_buyers' %}" onsubmit="return confirm('Are you sure you want to delete ALL buyers? This action cannot be undone.');" class="delete-all-form">
+                {% csrf_token %}
+                <button type="submit" class="btn-danger">
+                    <i class="fas fa-trash"></i> Delete All Buyers
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Buyers List -->
+    <div class="card buyers-card">
+        <div class="card-header">
+            <h3><i class="fas fa-address-book"></i> Buyers List</h3>
+            <span class="badge">{{ buyers|length }} buyer{{ buyers|pluralize }}</span>
+        </div>
+        <div class="card-body">
+            {% if buyers %}
+            <!-- Desktop View -->
+            <div class="buyers-list desktop-view">
+                {% for b in buyers %}
+                <div class="buyer-item">
+                    <div class="buyer-info">
+                        <div class="buyer-name">{{ b.name }}</div>
+                        <div class="buyer-phone">{{ b.phone }}</div>
+                    </div>
+                    <div class="buyer-actions">
+                        <form method="post" action="{% url 'delete_buyer' b.pk %}" onsubmit="return confirm('Are you sure you want to delete {{ b.name }}?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-icon btn-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Mobile View -->
+            <div class="mobile-view">
+                <div class="buyers-cards">
+                    {% for b in buyers %}
+                    <div class="buyer-card">
+                        <div class="card-header">
+                            <h4 class="buyer-name">{{ b.name }}</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-row">
+                                <div class="card-label">Phone:</div>
+                                <div class="card-value">{{ b.phone }}</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <form method="post" action="{% url 'delete_buyer' b.pk %}" onsubmit="return confirm('Are you sure you want to delete {{ b.name }}?');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-danger btn-sm">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-user-slash"></i>
+                <p>No buyers found</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sales History -->
+    <div class="card sales-card">
+        <div class="card-header">
+            <h3><i class="fas fa-history"></i> Sales History</h3>
+            <span class="badge">{{ history|length }} sale{{ history|pluralize }}</span>
+        </div>
+        <div class="card-body">
+            {% if history %}
+            <!-- Desktop Table View -->
+            <div class="sales-table-container desktop-view">
+                <table class="sales-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Buyer</th>
+                            <th>Sold By</th>
+                            <th>Items</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in history %}
+                        <tr>
+                            <td class="date-cell" data-label="Date">{{ s.created_at|date:"M d, Y H:i" }}</td>
+                            <td class="buyer-cell" data-label="Buyer">{{ s.buyer.name }}</td>
+                            <td class="seller-cell" data-label="Sold By">{{ s.sold_by.username }}</td>
+                            <td class="items-cell" data-label="Items">
+                                <div class="items-list">
+                                    {% for it in s.items.all %}
+                                    <div class="item-row">
+                                        <span class="item-name">{{ it.inventory_item }}</span>
+                                        <span class="item-category-type">({{ it.inventory_item.category.get_category_type_display }})</span>
+                                        <span class="item-details">× {{ it.quantity }} @ ${{ it.price_at_sale }}</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </td>
+                            <td class="total-cell" data-label="Total">${{ s.total }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Mobile Card View -->
+            <div class="mobile-view">
+                <div class="sales-cards">
+                    {% for s in history %}
+                    <div class="sale-card">
+                        <div class="card-header">
+                            <h4 class="sale-id">Sale #{{ s.id }}</h4>
+                            <span class="sale-date">{{ s.created_at|date:"M d, Y H:i" }}</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="card-row">
+                                <div class="card-label">Buyer:</div>
+                                <div class="card-value">{{ s.buyer.name }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Sold By:</div>
+                                <div class="card-value">{{ s.sold_by.username }}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Items:</div>
+                                <div class="card-value">
+                                    <div class="items-list">
+                                        {% for it in s.items.all %}
+                                        <div class="item-card">
+                                            <span class="item-name">{{ it.inventory_item }}</span>
+                                            <span class="item-category-type">({{ it.inventory_item.category.get_category_type_display }})</span>
+                                            <span class="item-details">× {{ it.quantity }} @ ${{ it.price_at_sale }}</span>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card-row total-row">
+                                <div class="card-label">Total:</div>
+                                <div class="card-value total-amount">${{ s.total }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-receipt"></i>
+                <p>No sales history found</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Buyers & Sales History Styles */
+    .buyers-container {
+        padding: 1rem;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        gap: 1rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .search-form {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .search-input {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    
+    .search-input i {
+        position: absolute;
+        left: 0.75rem;
+        color: #777;
+    }
+    
+    .search-input input {
+        padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 0.9rem;
+        min-width: 250px;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .btn-danger {
+        background: #e74c3c;
+        color: white;
+        border: none;
+        padding: 0.5rem 1rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .btn-danger.btn-sm {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.85rem;
+    }
+    
+    .btn-icon {
+        padding: 0.5rem;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    
+    .delete-all-form {
+        margin: 0;
+    }
+    
+    /* Cards */
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+    }
+    
+    .badge {
+        background: #f5f7f9;
+        color: #777;
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Buyers List */
+    .buyers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    
+    .buyer-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: #f9f9f9;
+        border-radius: 6px;
+        transition: background 0.2s;
+    }
+    
+    .buyer-item:hover {
+        background: #f0f0f0;
+    }
+    
+    .buyer-info {
+        flex: 1;
+    }
+    
+    .buyer-name {
+        font-weight: 500;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+    
+    .buyer-phone {
+        font-size: 0.9rem;
+        color: #777;
+    }
+    
+    /* Sales Table */
+    .sales-table-container {
+        overflow-x: auto;
+    }
+    
+    .sales-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    
+    .sales-table th {
+        background: #f5f7f9;
+        padding: 0.75rem;
+        text-align: left;
+        font-weight: 600;
+        color: #2c3e50;
+        font-size: 0.9rem;
+    }
+    
+    .sales-table td {
+        padding: 1rem 0.75rem;
+        border-bottom: 1px solid #eee;
+        font-size: 0.9rem;
+    }
+    
+    .sales-table tr:last-child td {
+        border-bottom: none;
+    }
+    
+    .date-cell {
+        white-space: nowrap;
+        color: #777;
+    }
+    
+    .buyer-cell, .seller-cell {
+        font-weight: 500;
+    }
+    
+    .items-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .item-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .item-name {
+        font-weight: 500;
+    }
+    
+    .item-details {
+        font-size: 0.85rem;
+        color: #777;
+    }
+    
+    .total-cell {
+        font-weight: bold;
+        color: #2c3e50;
+    }
+    
+    /* Mobile View */
+    .mobile-view {
+        display: none;
+    }
+    
+    /* Buyer Cards */
+    .buyers-cards {
+        display: grid;
+        gap: 1rem;
+    }
+    
+    .buyer-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+    
+    .buyer-card .card-header {
+        padding: 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .buyer-card .card-header h4 {
+        margin: 0;
+        color: #2c3e50;
+    }
+    
+    .buyer-card .card-body {
+        padding: 1rem;
+    }
+    
+    .buyer-card .card-footer {
+        padding: 1rem;
+        background: #f8f9fa;
+        border-top: 1px solid #eee;
+        display: flex;
+        justify-content: flex-end;
+    }
+    
+    /* Sale Cards */
+    .sales-cards {
+        display: grid;
+        gap: 1rem;
+    }
+    
+    .sale-card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+    
+    .sale-card .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .sale-card .card-header h4 {
+        margin: 0;
+        color: #2c3e50;
+    }
+    
+    .sale-date {
+        font-size: 0.85rem;
+        color: #777;
+    }
+    
+    .sale-card .card-body {
+        padding: 1rem;
+    }
+    
+    .card-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f5f5f5;
+    }
+    
+    .card-row:last-child {
+        border-bottom: none;
+    }
+    
+    .total-row {
+        border-top: 2px solid #eee;
+        margin-top: 0.5rem;
+        padding-top: 1rem;
+        font-weight: bold;
+    }
+    
+    .card-label {
+        font-weight: 500;
+        color: #7f8c8d;
+        font-size: 0.9rem;
+        flex: 1;
+    }
+    
+    .card-value {
+        color: #2c3e50;
+        font-size: 0.9rem;
+        flex: 2;
+        text-align: right;
+    }
+    
+    .total-amount {
+        font-weight: bold;
+        color: #27ae60;
+        font-size: 1.1rem;
+    }
+    
+    .item-card {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f9f9f9;
+    }
+    
+    .item-card:last-child {
+        border-bottom: none;
+    }
+    
+    .item-card .item-name {
+        display: block;
+        font-weight: 500;
+        margin-bottom: 0.25rem;
+    }
+    
+    .item-card .item-details {
+        font-size: 0.8rem;
+        color: #777;
+    }
+    
+    /* Empty States */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        color: #bdc3c7;
+        text-align: center;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+        font-size: 1.1rem;
+        color: #95a5a6;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .header-actions {
+            width: 100%;
+            flex-direction: column;
+            align-items: stretch;
+        }
+        
+        .search-form {
+            width: 100%;
+        }
+        
+        .search-input {
+            flex: 1;
+        }
+        
+        .search-input input {
+            min-width: unset;
+            width: 100%;
+        }
+        
+        .sales-table {
+            font-size: 0.8rem;
+        }
+        
+        .sales-table th,
+        .sales-table td {
+            padding: 0.5rem;
+        }
+        
+        .item-row {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.25rem;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .buyers-container {
+            padding: 0.5rem;
+        }
+        
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .desktop-view {
+            display: none;
+        }
+        
+        .mobile-view {
+            display: block;
+        }
+        
+        .sales-table {
+            display: block;
+        }
+        
+        .sales-table thead {
+            display: none;
+        }
+        
+        .sales-table tr {
+            display: block;
+            margin-bottom: 1rem;
+            border: 1px solid #eee;
+            border-radius: 6px;
+            padding: 0.75rem;
+        }
+        
+        .sales-table td {
+            display: block;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .sales-table td:last-child {
+            border-bottom: none;
+        }
+        
+        .sales-table td::before {
+            content: attr(data-label);
+            font-weight: bold;
+            display: block;
+            font-size: 0.8rem;
+            color: #777;
+            margin-bottom: 0.25rem;
+        }
+    }
+</style>
+{% endblock %}

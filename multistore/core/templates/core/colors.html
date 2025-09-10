@@ -1,0 +1,299 @@
+{% extends "core/base.html" %}
+{% block content %}
+<div class="colors-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-palette"></i> Colors</h2>
+        <span class="badge">{{ colors|length }} color{{ colors|pluralize }}</span>
+    </div>
+
+    <!-- Add Color Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-plus-circle"></i> Add New Color</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" class="color-form">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="{{ form.name.id_for_label }}">Color Name</label>
+                    {{ form.name }}
+                    {% if form.name.errors %}
+                        <div class="error-message">{{ form.name.errors }}</div>
+                    {% endif %}
+                </div>
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-plus"></i> Add Color
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Colors List -->
+    <div class="card">
+        <div class="card-header">
+            <h3><i class="fas fa-list"></i> All Colors</h3>
+        </div>
+        <div class="card-body">
+            {% if colors %}
+            <div class="colors-grid">
+                {% for c in colors %}
+                <div class="color-item">
+                    <div class="color-preview" style="background-color: {{ c.name.lower }};"></div>
+                    <span class="color-name">{{ c.name }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="fas fa-palette"></i>
+                <p>No colors found</p>
+                <small>Add your first color using the form above</small>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Colors Styles */
+    .colors-container {
+        padding: 1rem;
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .badge {
+        background: #f5f7f9;
+        color: #777;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    /* Card Styles */
+    .card {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+        margin: 0;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Form Styles */
+    .color-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-group label {
+        font-weight: 500;
+        color: #2c3e50;
+    }
+    
+    .form-group input {
+        padding: 0.75rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+        max-width: 300px;
+    }
+    
+    .form-group input:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+    }
+    
+    .error-message {
+        color: #e74c3c;
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+    }
+    
+    /* Buttons */
+    .btn-primary {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+        max-width: fit-content;
+    }
+    
+    .btn-primary:hover {
+        background: #2980b9;
+    }
+    
+    /* Colors Grid */
+    .colors-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 1rem;
+    }
+    
+    .color-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 1rem;
+        background: #f9f9f9;
+        border-radius: 8px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .color-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .color-preview {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        margin-bottom: 0.75rem;
+        border: 3px solid white;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .color-name {
+        font-weight: 500;
+        color: #2c3e50;
+        text-align: center;
+        text-transform: capitalize;
+    }
+    
+    /* Common color mappings for preview */
+    .color-preview[style*="red"] { background-color: #dc3545 !important; }
+    .color-preview[style*="blue"] { background-color: #007bff !important; }
+    .color-preview[style*="green"] { background-color: #28a745 !important; }
+    .color-preview[style*="yellow"] { background-color: #ffc107 !important; }
+    .color-preview[style*="purple"] { background-color: #6f42c1 !important; }
+    .color-preview[style*="orange"] { background-color: #fd7e14 !important; }
+    .color-preview[style*="pink"] { background-color: #e83e8c !important; }
+    .color-preview[style*="black"] { background-color: #000 !important; }
+    .color-preview[style*="white"] { background-color: #fff !important; border: 1px solid #ddd !important; }
+    .color-preview[style*="gray"], .color-preview[style*="grey"] { background-color: #6c757d !important; }
+    .color-preview[style*="brown"] { background-color: #795548 !important; }
+    
+    /* Empty State */
+    .empty-state {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 1rem;
+        color: #bdc3c7;
+        text-align: center;
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+        font-size: 1.1rem;
+        color: #95a5a6;
+        margin-bottom: 0.5rem;
+    }
+    
+    .empty-state small {
+        color: #bdc3c7;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .colors-container {
+            padding: 0.5rem;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .colors-grid {
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .color-item {
+            padding: 0.75rem;
+        }
+        
+        .color-preview {
+            width: 50px;
+            height: 50px;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .card-body {
+            padding: 1rem;
+        }
+        
+        .colors-grid {
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        }
+        
+        .btn-primary {
+            width: 100%;
+            justify-content: center;
+            max-width: none;
+        }
+        
+        .form-group input {
+            max-width: none;
+        }
+    }
+</style>
+{% endblock %}

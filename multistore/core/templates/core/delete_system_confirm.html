@@ -1,0 +1,554 @@
+{% extends "core/base.html" %}
+{% block content %}
+<style>
+    /* Enhanced mobile-friendly spacing and visibility */
+    .delete-section {
+        background: white;
+        border-radius: 16px;
+        padding: 2.5rem;
+        max-width: 600px;
+        margin: 1.5rem auto;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+        text-align: center;
+        border: 3px solid #fee;
+    }
+    
+    .danger-icon {
+        font-size: 5rem;
+        color: #e74c3c;
+        margin-bottom: 1.5rem;
+        animation: pulse 2s infinite;
+        text-shadow: 0 0 20px rgba(231, 76, 60, 0.3);
+    }
+    
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+    
+    h2 {
+        color: #e74c3c;
+        margin-bottom: 2rem;
+        font-size: 2rem;
+        font-weight: 800;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .warning-text {
+        color: #555;
+        line-height: 1.8;
+        margin-bottom: 2.5rem;
+        font-size: 1.1rem;
+        font-weight: 500;
+    }
+    
+    .warning-list {
+        background: linear-gradient(135deg, #fff5f5, #fef2f2);
+        border: 3px solid #fed7d7;
+        border-radius: 12px;
+        padding: 2rem;
+        margin: 2.5rem 0;
+        text-align: left;
+        box-shadow: inset 0 2px 4px rgba(231, 76, 60, 0.1);
+    }
+    
+    .warning-list h3 {
+        color: #e53e3e;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 1.2rem;
+        font-weight: 700;
+    }
+    
+    .warning-list ul {
+        list-style: none;
+    }
+    
+    .warning-list li {
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: #742a2a;
+        font-size: 1rem;
+        font-weight: 500;
+        padding: 0.5rem 0;
+    }
+    
+    .warning-list li i {
+        color: #e53e3e;
+        font-size: 1.2rem;
+        min-width: 20px;
+    }
+    
+    .countdown {
+        background: linear-gradient(135deg, #fff3cd, #ffeaa7);
+        border: 2px solid #ffeaa7;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin: 2.5rem 0;
+        color: #856404;
+        font-weight: 700;
+        font-size: 1.1rem;
+    }
+    
+    .progress-bar {
+        width: 100%;
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        margin: 2rem 0;
+        overflow: hidden;
+        box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #e74c3c, #c0392b);
+        width: 0%;
+        transition: width 0.1s linear;
+        border-radius: 4px;
+    }
+    
+    .confirmation-input {
+        margin: 2.5rem 0;
+    }
+    
+    .confirmation-input label {
+        display: block;
+        margin-bottom: 1rem;
+        font-weight: 700;
+        color: #333;
+        text-align: center;
+        font-size: 1.1rem;
+    }
+    
+    .confirmation-input input {
+        width: 100%;
+        padding: 1rem;
+        border: 3px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 500;
+        text-align: center;
+        transition: all 0.3s ease;
+        background: #f8f9fa;
+    }
+    
+    .confirmation-input input:focus {
+        outline: none;
+        border-color: #e74c3c;
+        background: white;
+        box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+    }
+    
+    .confirmation-input input.valid {
+        border-color: #38a169;
+        background-color: #f0fff4;
+        box-shadow: 0 0 0 3px rgba(56, 161, 105, 0.1);
+    }
+    
+    .button-group {
+        display: flex;
+        gap: 1.5rem;
+        justify-content: center;
+        margin-top: 3rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn {
+        padding: 1rem 2rem;
+        border: none;
+        border-radius: 10px;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        text-decoration: none;
+        min-width: 160px;
+        justify-content: center;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .btn-cancel {
+        background: linear-gradient(135deg, #718096, #4a5568);
+        color: white;
+    }
+    
+    .btn-cancel:hover {
+        background: linear-gradient(135deg, #4a5568, #2d3748);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+    
+    .btn-delete {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+        color: white;
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+    
+    .btn-delete.enabled {
+        opacity: 1;
+        cursor: pointer;
+    }
+    
+    .btn-delete.enabled:hover {
+        background: linear-gradient(135deg, #c0392b, #a93226);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 16px rgba(231, 76, 60, 0.3);
+    }
+    
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+        backdrop-filter: blur(8px);
+        padding: 1rem;
+    }
+    
+    .final-confirmation {
+        background: white;
+        border-radius: 16px;
+        padding: 2.5rem;
+        max-width: 500px;
+        width: 100%;
+        text-align: center;
+        animation: slideIn 0.3s ease-out;
+        border: 3px solid #fee;
+        box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+    }
+    
+    @keyframes slideIn {
+        from {
+            transform: scale(0.7) translateY(30px);
+            opacity: 0;
+        }
+        to {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+    }
+    
+    /* Enhanced Mobile Responsiveness */
+    @media (max-width: 768px) {
+        .delete-section {
+            margin: 1rem;
+            padding: 2rem 1.5rem;
+            max-width: none;
+        }
+        
+        .danger-icon {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        h2 {
+            font-size: 1.6rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .warning-text {
+            font-size: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .warning-list {
+            margin: 2rem 0;
+            padding: 1.5rem;
+        }
+        
+        .warning-list h3 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .warning-list li {
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .countdown {
+            margin: 2rem 0;
+            padding: 1.25rem;
+            font-size: 1rem;
+        }
+        
+        .confirmation-input {
+            margin: 2rem 0;
+        }
+        
+        .confirmation-input label {
+            font-size: 1rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .confirmation-input input {
+            padding: 0.875rem;
+            font-size: 1rem;
+        }
+        
+        .button-group {
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 1rem;
+            font-size: 1rem;
+            min-width: unset;
+        }
+        
+        .final-confirmation {
+            margin: 1rem;
+            padding: 2rem 1.5rem;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .delete-section {
+            margin: 0.5rem;
+            padding: 1.5rem 1rem;
+            border-radius: 12px;
+        }
+        
+        .danger-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 1.25rem;
+        }
+        
+        .warning-list {
+            padding: 1.25rem;
+            margin: 1.5rem 0;
+        }
+        
+        .warning-list h3 {
+            font-size: 1rem;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+        
+        .warning-list li {
+            font-size: 0.9rem;
+            padding: 0.4rem 0;
+        }
+        
+        .countdown {
+            padding: 1rem;
+            font-size: 0.95rem;
+        }
+        
+        .confirmation-input label {
+            font-size: 0.95rem;
+        }
+        
+        .confirmation-input input {
+            padding: 0.75rem;
+            font-size: 0.95rem;
+        }
+        
+        .btn {
+            padding: 0.875rem;
+            font-size: 0.95rem;
+        }
+        
+        .final-confirmation {
+            margin: 0.5rem;
+            padding: 1.5rem 1rem;
+        }
+    }
+</style>
+
+<div class="delete-section">
+    <div class="danger-icon">
+        <i class="fas fa-exclamation-triangle"></i>
+    </div>
+    
+    <h2>⚠️ DANGER ZONE ⚠️</h2>
+    
+    <p class="warning-text">
+        You are about to permanently delete your entire MultiStore system and admin account.
+    </p>
+
+    <div class="warning-list">
+        <h3><i class="fas fa-skull-crossbones"></i> This action will permanently delete:</h3>
+        <ul>
+            <li><i class="fas fa-user-times"></i> Your admin account and all user accounts</li>
+            <li><i class="fas fa-boxes"></i> All inventory items and categories</li>
+            <li><i class="fas fa-chart-line"></i> All sales history and transactions</li>
+            <li><i class="fas fa-users"></i> All buyer information</li>
+            <li><i class="fas fa-database"></i> All system data and settings</li>
+        </ul>
+    </div>
+
+    <div class="countdown" id="countdown">
+        Please wait <span id="timer">10</span> seconds before proceeding...
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="confirmation-input">
+        <label for="confirmText">
+            Type <strong>"DELETE MY SYSTEM"</strong> to confirm:
+        </label>
+        <input 
+            type="text" 
+            id="confirmText" 
+            placeholder="Type the confirmation text..."
+            disabled
+        >
+    </div>
+
+    <form id="deleteForm" method="post" action="{% url 'delete_tenant' %}">
+        {% csrf_token %}
+        <div class="button-group">
+            <a href="{% url 'dashboard' %}" class="btn btn-cancel">
+                <i class="fas fa-arrow-left"></i>
+                Cancel & Go Back
+            </a>
+            
+            <button type="button" class="btn btn-delete" id="deleteBtn" disabled>
+                <i class="fas fa-trash-alt"></i>
+                Delete Everything
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Final confirmation modal -->
+<div class="modal-overlay" id="finalModal" style="display: none;">
+    <div class="final-confirmation">
+        <div class="danger-icon" style="font-size: 3rem; margin-bottom: 1rem;">
+            <i class="fas fa-bomb"></i>
+        </div>
+        <h3 style="color: #e74c3c; margin-bottom: 1rem;">FINAL WARNING</h3>
+        <p style="margin-bottom: 2rem; color: #666;">
+            This is your last chance! Once you click "PERMANENTLY DELETE", 
+            everything will be gone forever. There is NO way to recover your data.
+        </p>
+        <div class="button-group">
+            <button type="button" class="btn btn-cancel" onclick="closeFinalModal()">
+                <i class="fas fa-shield-alt"></i>
+                Save My System
+            </button>
+            <button type="button" class="btn btn-delete enabled" onclick="finalDelete()">
+                <i class="fas fa-skull"></i>
+                PERMANENTLY DELETE
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let countdownTimer = 10;
+    let countdownInterval;
+
+    // Start countdown on page load
+    document.addEventListener('DOMContentLoaded', function() {
+        startCountdown();
+    });
+
+    function startCountdown() {
+        const timerElement = document.getElementById('timer');
+        const progressFill = document.getElementById('progressFill');
+        const confirmInput = document.getElementById('confirmText');
+        
+        countdownInterval = setInterval(() => {
+            countdownTimer--;
+            timerElement.textContent = countdownTimer;
+            
+            // Update progress bar
+            const progress = ((10 - countdownTimer) / 10) * 100;
+            progressFill.style.width = progress + '%';
+            
+            if (countdownTimer <= 0) {
+                clearInterval(countdownInterval);
+                document.getElementById('countdown').style.display = 'none';
+                confirmInput.disabled = false;
+                confirmInput.focus();
+            }
+        }, 1000);
+    }
+
+    // Check confirmation text
+    document.getElementById('confirmText').addEventListener('input', function(e) {
+        const deleteBtn = document.getElementById('deleteBtn');
+        const requiredText = 'DELETE MY SYSTEM';
+        
+        if (e.target.value === requiredText) {
+            e.target.classList.add('valid');
+            deleteBtn.disabled = false;
+            deleteBtn.classList.add('enabled');
+        } else {
+            e.target.classList.remove('valid');
+            deleteBtn.disabled = true;
+            deleteBtn.classList.remove('enabled');
+        }
+    });
+
+    // Handle delete button click
+    document.getElementById('deleteBtn').addEventListener('click', function(e) {
+        e.preventDefault();
+        if (!this.disabled) {
+            document.getElementById('finalModal').style.display = 'flex';
+        }
+    });
+
+    function closeFinalModal() {
+        document.getElementById('finalModal').style.display = 'none';
+    }
+
+    function finalDelete() {
+        // Show loading state
+        const modal = document.getElementById('finalModal');
+        modal.innerHTML = `
+            <div class="final-confirmation">
+                <div style="font-size: 3rem; margin-bottom: 1rem; color: #e74c3c;">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h3 style="color: #e74c3c;">Deleting System...</h3>
+                <p style="color: #666;">Please wait while we permanently delete everything.</p>
+                <div class="progress-bar" style="margin-top: 2rem;">
+                    <div class="progress-fill" style="width: 100%; animation: pulse 1s infinite;"></div>
+                </div>
+            </div>
+        `;
+        
+        // Submit the form after a brief delay
+        setTimeout(() => {
+            document.getElementById('deleteForm').submit();
+        }, 2000);
+    }
+
+    // Prevent accidental navigation
+    window.addEventListener('beforeunload', function(e) {
+        if (countdownTimer > 0 || document.getElementById('confirmText').value.length > 0) {
+            e.preventDefault();
+            e.returnValue = 'Are you sure you want to leave? The deletion process will be cancelled.';
+        }
+    });
+</script>
+{% endblock %}

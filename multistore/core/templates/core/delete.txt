@@ -1,0 +1,11 @@
+@login_required
+def delete_my_admin_and_tenant(request):
+    """Allows a main admin to delete themselves AND their entire tenant (danger!)."""
+    if not request.user.is_admin():
+        messages.error(request, "Admins only.")
+        return redirect("dashboard")
+    tenant = request.tenant
+    # Cascade deletes everything (users, inventory, sales)
+    tenant.delete()
+    messages.success(request, "Your admin account and system were deleted.")
+    return redirect("login")

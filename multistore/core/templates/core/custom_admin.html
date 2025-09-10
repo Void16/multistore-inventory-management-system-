@@ -1,0 +1,445 @@
+<!-- templates/admin/custom_admin.html -->
+{% extends "core/base.html" %}
+{% block title %}MultiStore Admin Dashboard{% endblock %}
+{% block content %}
+<div class="admin-container">
+    <!-- Header Section -->
+    <div class="section-header">
+        <h2><i class="fas fa-cogs"></i> MultiStore Admin Dashboard</h2>
+        <div class="admin-actions">
+            <a href="{% url 'admin:index' %}" class="btn-secondary" target="_blank">
+                <i class="fas fa-external-link-alt"></i> Django Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon tenants">
+                <i class="fas fa-building"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Tenants</h3>
+                <p class="stat-value">{{ tenant_count }}</p>
+                <p class="stat-label">Total Systems</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon users">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Users</h3>
+                <p class="stat-value">{{ user_count }}</p>
+                <p class="stat-label">Total Users</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon inventory">
+                <i class="fas fa-boxes"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Inventory</h3>
+                <p class="stat-value">{{ inventory_count }}</p>
+                <p class="stat-label">Total Items</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon sales">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="stat-info">
+                <h3>Sales</h3>
+                <p class="stat-value">{{ sale_count }}</p>
+                <p class="stat-label">Total Transactions</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Two Column Layout -->
+    <div class="admin-columns">
+        <!-- Recent Users -->
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-user-plus"></i> Recent Users</h3>
+            </div>
+            <div class="card-body">
+                {% if recent_users %}
+                <div class="data-list">
+                    {% for user in recent_users %}
+                    <div class="list-item">
+                        <div class="item-info">
+                            <strong>{{ user.username }}</strong>
+                            <span>{{ user.email|default:"No email" }}</span>
+                        </div>
+                        <div class="item-meta">
+                            <span class="role-badge {% if user.role == 'MAIN_ADMIN' %}role-admin{% else %}role-staff{% endif %}">
+                                {{ user.role }}
+                            </span>
+                            <span class="date">{{ user.date_joined|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p>No users found</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Sales -->
+        <div class="admin-card">
+            <div class="card-header">
+                <h3><i class="fas fa-chart-line"></i> Recent Sales</h3>
+            </div>
+            <div class="card-body">
+                {% if recent_sales %}
+                <div class="data-list">
+                    {% for sale in recent_sales %}
+                    <div class="list-item">
+                        <div class="item-info">
+                            <strong>Sale #{{ sale.id }}</strong>
+                            <span>{{ sale.buyer.name|default:"Anonymous" }}</span>
+                        </div>
+                        <div class="item-meta">
+                            <span class="amount">${{ sale.total }}</span>
+                            <span class="date">{{ sale.created_at|date:"M d, Y" }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <p>No sales found</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="admin-card">
+        <div class="card-header">
+            <h3><i class="fas fa-bolt"></i> Quick Actions</h3>
+        </div>
+        <div class="card-body">
+            <div class="actions-grid">
+                <a href="{% url 'admin:core_tenant_changelist' %}" class="action-btn" target="_blank">
+                    <i class="fas fa-building"></i>
+                    <span>Manage Tenants</span>
+                </a>
+                <a href="{% url 'admin:core_user_changelist' %}" class="action-btn" target="_blank">
+                    <i class="fas fa-users"></i>
+                    <span>Manage Users</span>
+                </a>
+                <a href="{% url 'admin:core_category_changelist' %}" class="action-btn" target="_blank">
+                    <i class="fas fa-tags"></i>
+                    <span>Manage Categories</span>
+                </a>
+                <a href="{% url 'admin:core_inventoryitem_changelist' %}" class="action-btn" target="_blank">
+                    <i class="fas fa-boxes"></i>
+                    <span>Manage Inventory</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Admin Dashboard Styles */
+    .admin-container {
+        padding: 1rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .section-header h2 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    /* Statistics Grid */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: transform 0.2s;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: white;
+    }
+    
+    .stat-icon.tenants { background: #3498db; }
+    .stat-icon.users { background: #9b59b6; }
+    .stat-icon.inventory { background: #e67e22; }
+    .stat-icon.sales { background: #27ae60; }
+    
+    .stat-info h3 {
+        font-size: 0.9rem;
+        color: #7f8c8d;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #2c3e50;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-label {
+        font-size: 0.8rem;
+        color: #95a5a6;
+    }
+    
+    /* Admin Columns */
+    .admin-columns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    @media (max-width: 1024px) {
+        .admin-columns {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    /* Admin Cards */
+    .admin-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        margin-bottom: 1.5rem;
+        overflow: hidden;
+    }
+    
+    .card-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .card-header h3 {
+        color: #2c3e50;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+    }
+    
+    .card-body {
+        padding: 1.5rem;
+    }
+    
+    /* Data List */
+    .data-list {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .list-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    
+    .item-info {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+    
+    .item-info strong {
+        color: #2c3e50;
+        font-weight: 500;
+    }
+    
+    .item-info span {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .item-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.25rem;
+    }
+    
+    .role-badge {
+        padding: 0.25rem 0.5rem;
+        border-radius: 8px;
+        font-size: 0.7rem;
+        font-weight: 500;
+    }
+    
+    .role-admin {
+        background: #ffeaa7;
+        color: #d35400;
+    }
+    
+    .role-staff {
+        background: #dfe6e9;
+        color: #636e72;
+    }
+    
+    .amount {
+        font-weight: 600;
+        color: #27ae60;
+    }
+    
+    .date {
+        font-size: 0.8rem;
+        color: #95a5a6;
+    }
+    
+    /* Quick Actions */
+    .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+    }
+    
+    .action-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+        text-decoration: none;
+        color: #2c3e50;
+        transition: all 0.2s;
+        text-align: center;
+    }
+    
+    .action-btn:hover {
+        background: #3498db;
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .action-btn i {
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .action-btn span {
+        font-weight: 500;
+    }
+    
+    /* Buttons */
+    .btn-secondary {
+        background: #95a5a6;
+        color: white;
+        border: none;
+        padding: 0.75rem 1.5rem;
+        border-radius: 6px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition: background 0.2s;
+    }
+    
+    .btn-secondary:hover {
+        background: #7f8c8d;
+        color: white;
+    }
+    
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: #bdc3c7;
+    }
+    
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .admin-container {
+            padding: 0.5rem;
+        }
+        
+        .stats-grid {
+            grid-template-columns: 1fr 1fr;
+        }
+        
+        .stat-card {
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .list-item {
+            flex-direction: column;
+            text-align: center;
+            gap: 1rem;
+        }
+        
+        .item-meta {
+            align-items: center;
+        }
+        
+        .actions-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .section-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+    }
+</style>
+</div>
+{% endblock %}
